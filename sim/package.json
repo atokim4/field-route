@@ -1,0 +1,26 @@
+{
+  "name": "sim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=4 'test/*.test.ts'",
+    "faults": "node run.ts",
+    "protections": "node protections.ts",
+    "demo": "node demo.ts",
+    "screens": "node screens.ts"
+  },
+  "dependencies": {
+    "@field/sync": "*",
+    "embedded-postgres": "18.7.0-beta.19",
+    "pg": "8.23.1",
+    "web": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "~6.0.3"
+  }
+}

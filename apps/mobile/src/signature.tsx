@@ -1,0 +1,26 @@
+import { useRef, useState } from 'react'
+import { PanResponder, View } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
+import { ink } from './ui'
+
+/** Finger strokes as one SVG path. `onChange` gets it each time the finger lifts. */
+export function SignaturePad({ onChange }: { onChange: (path: string) => void }) {
+  const [path, setPath] = useState('')
+  const current = useRef('')
+  const point = (e: { nativeEvent: { locationX: number; locationY: number } }) =>
+    `${e.nativeEvent.locationX.toFixed(1)} ${e.nativeEvent.locationY.toFixed(1)}`
+  const add = (part: string) => { current.current += part; setPath(current.current) }
+  const [pan] = useState(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (e) => add(`M${point(e)}`),
+    onPanResponderMove: (e) => add(`L${point(e)}`),
+    onPanResponderRelease: () => onChange(current.current),
+  }))
+  return (
+    <View testID="signature-pad" {...pan.panHandlers} style={{ height: 180, borderWidth: 1, borderColor: '#8796a3', borderRadius: 6, backgroundColor: '#fff' }}>
+      <Svg width="100%" height="100%" pointerEvents="none"><Path d={path || 'M0 0'} stroke={ink} strokeWidth={2.5} fill="none" /></Svg>
+    </View>
+  )
+}

@@ -1,0 +1,31 @@
+{
+  "name": "field-route",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "sim"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w sim",
+    "faults": "npm run faults -w sim --",
+    "protections": "npm run protections -w sim",
+    "build": "npm run build -w web && npm run preview -w mobile",
+    "demo": "npm run demo -w sim",
+    "screens": "npm run screens -w sim --"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.3"
+  }
+}

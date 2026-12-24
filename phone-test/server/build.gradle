@@ -1,0 +1,13 @@
+// Plain Java, so the same server runs inside the test on the phone and on a computer,
+// where sim/stand-in.ts compares its answers with the real server's.
+plugins { id 'java-library' }
+java { sourceCompatibility = 11; targetCompatibility = 11 }
+configurations { computer }
+dependencies {
+  compileOnly 'org.json:json:20231013' // Android has these classes built in
+  computer 'org.json:json:20231013'
+}
+tasks.register('forComputer', Copy) {
+  from jar, configurations.computer
+  into layout.buildDirectory.dir('computer')
+}
