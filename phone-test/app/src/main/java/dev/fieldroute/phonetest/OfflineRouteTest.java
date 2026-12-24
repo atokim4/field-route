@@ -16,6 +16,8 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import dev.fieldroute.standin.Line;
@@ -84,6 +86,7 @@ public class OfflineRouteTest {
     phone.tap("save-signature");
     phone.type("note", "Key is with the baker");
     phone.tap("save-note");
+    phone.savedWith("save-note");
     phone.tapTwice("finish");
     phone.read("closed-where", "Saved on this phone.*");
     phone.kill();
@@ -180,6 +183,7 @@ public class OfflineRouteTest {
     phone.tap("check-0");
     phone.type("note", "Signed out in between");
     phone.tap("save-note");
+    phone.savedWith("save-note");
     phone.tap("finish");
     phone.read("closed-where", "Saved on this phone.*");
     phone.kill();
@@ -196,7 +200,7 @@ public class OfflineRouteTest {
   @Test public void checkIn_recordsDistanceAndAccuracy() throws Exception {
     phone.tap("stop-1");
     phone.tap("checkin");
-    boolean found = phone.appears(By.res("checkin-result"), 45_000);
+    boolean found = positionFound();
     if (!found) phone.read("problem", ".+"); // a reason on the screen, not a silent button
     assumeTrue("this phone has no position right now", found);
     phone.read("checkin-result", "\\d+ m from the stop, the phone is sure to \\d+ m\\..*");
@@ -247,6 +251,22 @@ public class OfflineRouteTest {
     phone.tap("send-now");
     phone.read("waiting-count", "Everything is sent");
     assertEquals("done", office.status(stop));
+  }
+
+  /** Google Play services may first ask to turn on its "Location Accuracy", in a window over the app. */
+  private boolean positionFound() {
+    BySelector turnOn = By.res("android", "button1").pkg("com.google.android.gms");
+    long end = SystemClock.uptimeMillis() + 60_000;
+    while (SystemClock.uptimeMillis() < end) {
+      if (phone.device.hasObject(By.res("checkin-result"))) return true;
+      if (phone.device.hasObject(By.res("problem"))) return false;
+      UiObject2 yes = phone.device.findObject(turnOn);
+      if (yes != null) {
+        try { yes.click(); Log.i(Phone.TAG, "said yes to Location Accuracy"); } catch (StaleObjectException gone) { /* closed by itself */ }
+      }
+      SystemClock.sleep(500);
+    }
+    return false;
   }
 
   private void signIn() {

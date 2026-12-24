@@ -23,17 +23,22 @@ The phone pictures come from the browser preview of the app, not from a phone.
 ## Status
 
 Done: the sync engine, the server, the fault runs, the phone screens, the dispatcher's pages, the Android release APK and
-the test APK that drives it ([`phone-test`](phone-test)). The release APK has run on one Android 9 emulator (`x86_64`):
+the test APK that drives it ([`phone-test`](phone-test)). The release APK has run on a physical Pixel 8 Pro with Android 15
+(Firebase Test Lab, 25 December 2026) and on two Android 9 emulator images (`x86_64`), the first four tests on one without
+Google Play services and the check-in on one with them:
 
-| On the emulator | |
-|---|---|
-| A stop finished offline, app killed, killed again while sending: everything arrives once and in order | passed |
-| Photo upload killed halfway: goes on where it stopped, no part twice (picture from a stand-in camera) | passed |
-| Sign-in runs out: work goes on, everything goes out after the next sign-in | passed |
-| Location refused, then a new day's route comes in: yesterday's stop can still be finished | passed |
-| Check-in with a position | skipped: this emulator has no Google Play services, which `expo-location` needs |
+| | Pixel 8 Pro, Android 15 | Emulator, Android 9 |
+|---|---|---|
+| A stop finished offline, app killed, killed again while sending: everything arrives once and in order | passed | passed |
+| Photo upload killed while sending: every photo arrives whole, no part twice | passed, but each photo fitted in one part | passed, goes on where it stopped (picture from a stand-in camera) |
+| Sign-in runs out: work goes on, everything goes out after the next sign-in | passed | passed |
+| Location refused, then a new day's route comes in: yesterday's stop can still be finished | passed | passed |
+| Check-in with a position, after saying yes to Google's "Location Accuracy" window | **skipped**: the phone had no position, the app said why | passed (position set by the emulator) |
 
-**It has not run on a physical phone yet. iOS is neither built nor tested.**
+An earlier run on the same phone model, on 24 December, had two failures. Both were faults of the test: it tapped Finish while the button
+was still moving, and it did not answer the "Location Accuracy" window. The app is the same file in both runs.
+
+**That is one phone model and one Android version. iOS is neither built nor tested.**
 
 ## Look at it
 
@@ -172,8 +177,13 @@ stand-in and to the real server and checks that every answer matches.
 
 - The fault runs kill processes, not batteries. SQLite runs with `synchronous = FULL`, which is meant for power loss, but that was not tested.
 - The 300 fault runs execute the app's engine in Node with Node's SQLite and file functions. The Android adapters
-  (`expo-sqlite`, `expo-file-system`, `expo-secure-store` and `expo/fetch`) are exercised by `phone-test`, so far on one
-  Android 9 `x86_64` emulator. A check-in with a real position has not been seen on a device.
+  (`expo-sqlite`, `expo-file-system`, `expo-secure-store` and `expo/fetch`) are exercised only by `phone-test`: five tests, on one
+  Pixel 8 Pro and on Android 9 `x86_64` emulators.
+- On the Pixel both photos (100,037 and 199,319 bytes) were smaller than one 256 KB part. Going on between two parts of a photo
+  was only seen on the emulator.
+- Check-in has not recorded a position on a physical phone. The only position came from the emulator, not from a satellite.
+- "Offline" in `phone-test` means that the office can't be reached; the phone's own radios stay on. The office there is the
+  stand-in on the phone itself, not the real server over a mobile network.
 - A seed fixes the plan of a run: what is tapped and what goes wrong. The exact moment a process dies also depends on the machine.
 - Sending needs the app to be open. There is no background task yet; what waits goes out the next time the app is opened.
 - If a phone is lost or wiped before it had a network again, its unsent records are gone.

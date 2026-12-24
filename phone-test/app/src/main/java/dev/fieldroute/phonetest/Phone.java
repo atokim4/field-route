@@ -88,11 +88,32 @@ final class Phone {
     try { find(id).click(); } catch (StaleObjectException redrawn) { find(id).click(); }
   }
 
-  /** Two real touches, about as fast as a finger can. */
+  /**
+   * Two real touches, about as fast as a finger can. They go to a place on the screen, so the button has to
+   * stand still first: on a Pixel 8 Pro both once landed where it had been before the screen above it grew.
+   */
   void tapTwice(String id) {
-    Point at = find(id).getVisibleCenter();
-    device.click(at.x, at.y);
-    device.click(at.x, at.y);
+    Rect before = null;
+    long end = SystemClock.uptimeMillis() + 15_000;
+    while (true) {
+      Rect now = null;
+      try {
+        UiObject2 it = find(id);
+        if (it.isEnabled()) now = it.getVisibleBounds();
+      } catch (StaleObjectException redrawn) { /* look again */ }
+      if (now != null && now.equals(before)) break;
+      if (SystemClock.uptimeMillis() > end) throw new AssertionError(id + " never stood still and enabled, last seen at " + now);
+      before = now;
+      SystemClock.sleep(250);
+    }
+    Log.i(TAG, "tapping twice: " + id + " at " + before);
+    device.click(before.centerX(), before.centerY());
+    device.click(before.centerX(), before.centerY());
+  }
+
+  /** A saved form empties itself, and its button goes grey in the same step in which the record appears above it. */
+  void savedWith(String id) {
+    if (!device.wait(Until.hasObject(By.res(id).enabled(false)), 15_000)) throw new AssertionError(id + " was tapped, but nothing was saved");
   }
 
   void type(String id, String text) {
