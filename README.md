@@ -200,7 +200,7 @@ the keyboard no longer covers the fields at the bottom; the page stands still wh
 and says so in the record.
 
 The first run on a Mac led to one more. The app's text fields got every letter written back by React, and on iOS that can move the cursor while
-somebody types fast ([facebook/react-native#44157](https://github.com/facebook/react-native/issues/44157) describes the same thing, on real phones too).
+somebody types fast ([facebook/react-native#44157](https://github.com/facebook/react-native/issues/44157) describes a cursor that lags behind in such fields; it is closed as completed).
 The fields now keep their own text and only report it. The fifth test types seven texts in one burst each and compares them with the field and with what the office got. It passed once with the changed fields.
 It never ran against the old ones, and autocorrect was also switched off for the name, so the cause is likely, not proven.
 After that failure the main test was changed to type letter by letter, so that it answers its own question even if fast typing fails.
