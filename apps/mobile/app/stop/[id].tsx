@@ -5,12 +5,12 @@ import * as ImagePicker from 'expo-image-picker'
 import * as Location from 'expo-location'
 import { useLocalSearchParams } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Image, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { sync, useEngine } from '../../src/app-state'
 import { photoUri } from '../../src/ports'
 import { SignaturePad } from '../../src/signature'
 import { standing } from '../../src/standing'
-import { blue, Button, green, ground, Icon, ink, Notice, Part, red, s } from '../../src/ui'
+import { blue, Button, Field, green, ground, Icon, ink, Notice, Part, red, s } from '../../src/ui'
 
 const REASONS = ['Nobody there', 'No access', 'Wrong address', 'Customer refused']
 const POSITION_TIMEOUT_MS = 30_000
@@ -38,11 +38,13 @@ export default function StopScreen() {
   const [busy, setBusy] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [noteNo, setNoteNo] = useState(0)
   const [signedBy, setSignedBy] = useState('')
   const [signature, setSignature] = useState('')
   const [padNo, setPadNo] = useState(0)
   const [signing, setSigning] = useState(false) // a finger is on the pad
   const [reason, setReason] = useState<string | null>(null) // null = the form for it is closed
+  const [picked, setPicked] = useState({ no: 0, text: '' }) // a ready-made reason, put into the field
   // One id per thing being written. Pressing the button twice reuses it.
   const lastTick = useRef({ item: '', at: 0 })
   const draft = useRef({ note: Crypto.randomUUID(), signature: Crypto.randomUUID() })
@@ -178,7 +180,7 @@ export default function StopScreen() {
       <Part title="Signature" state={signed ? `Signed by ${signed.signedBy}` : undefined} done>
         {signed ? null : (
           <>
-            <TextInput testID="signed-by" accessibilityLabel="Name of the person signing" style={s.input} placeholder="Name of the person signing" placeholderTextColor="#50606e" maxLength={LIMITS.signedBy} value={signedBy} onChangeText={setSignedBy} />
+            <Field testID="signed-by" accessibilityLabel="Name of the person signing" placeholder="Name of the person signing" autoCapitalize="words" autoCorrect={false} maxLength={LIMITS.signedBy} onChangeText={setSignedBy} />
             <SignaturePad key={padNo} onChange={setSignature} onActive={setSigning} />
             <View style={s.row}>
               <View style={{ flex: 1 }}><Button id="clear-signature" quiet title="Clear" disabled={!signature} onPress={() => { setSignature(''); setPadNo(padNo + 1) }} /></View>
@@ -197,7 +199,7 @@ export default function StopScreen() {
 
       <Part title="Note for the office">
         {of('note').map((a) => <Text key={a.id} style={s.text}>{(a.payload as Payloads['note']).text}</Text>)}
-        <TextInput testID="note" accessibilityLabel="Note for the office" style={[s.input, { minHeight: 84, textAlignVertical: 'top' }]} multiline placeholder="Anything they should know" placeholderTextColor="#50606e" maxLength={LIMITS.text} value={note}
+        <Field key={noteNo} testID="note" accessibilityLabel="Note for the office" style={[s.input, { minHeight: 84, textAlignVertical: 'top' }]} multiline placeholder="Anything they should know" maxLength={LIMITS.text}
           onChangeText={(text) => {
             // A new note starts at the first letter, not at "save": a second tap on save still has the old id.
             if (note === '') draft.current.note = Crypto.randomUUID()
@@ -206,6 +208,7 @@ export default function StopScreen() {
         <Button id="save-note" quiet title="Save note" disabled={!note.trim()} onPress={() => void save('note', () => {
           record('note', { text: note.trim() }, draft.current.note)
           setNote('')
+          setNoteNo(noteNo + 1)
         })} />
       </Part>
 
@@ -228,12 +231,12 @@ export default function StopScreen() {
                 <Text style={s.strong}>Why could it not be done?</Text>
                 <View style={[s.row, { flexWrap: 'wrap' }]}>
                   {REASONS.map((text) => (
-                    <Pressable key={text} accessibilityRole="button" onPress={() => setReason(text)} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: reason === text ? blue : '#8796a3', backgroundColor: reason === text ? '#e2ebf5' : '#fff' }}>
+                    <Pressable key={text} accessibilityRole="button" onPress={() => { setReason(text); setPicked({ no: picked.no + 1, text }) }} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: reason === text ? blue : '#8796a3', backgroundColor: reason === text ? '#e2ebf5' : '#fff' }}>
                       <Text style={s.text}>{text}</Text>
                     </Pressable>
                   ))}
                 </View>
-                <TextInput testID="reason" accessibilityLabel="Reason" style={s.input} placeholder="Or write the reason" placeholderTextColor="#50606e" maxLength={LIMITS.reason} value={reason} onChangeText={setReason} />
+                <Field key={picked.no} start={picked.text} testID="reason" accessibilityLabel="Reason" placeholder="Or write the reason" maxLength={LIMITS.reason} onChangeText={setReason} />
                 <Button id="could-not" title="Save as could not complete" disabled={!reason.trim() || busy !== null}
                   onPress={() => void save('could_not', () => { record('could_not', { reason: reason.trim() }, '') })} />
               </View>

@@ -73,13 +73,15 @@ struct Phone {
   /// A saved form empties itself, and its button goes grey in the same step in which the record appears above it.
   func savedWith(_ id: String) { enabled(id, false) }
 
-  func type(_ id: String, _ text: String, secret: Bool = false) {
+  /// In one burst, faster than any thumb. `slowly` is letter by letter, for tests that are about something else:
+  /// what happens to fast typing is the question of testFastTyping.
+  func type(_ id: String, _ text: String, secret: Bool = false, slowly: Bool = false) {
     let field = find(id)
     if field.value as? String == text { return }
     field.tap()
     let tip = app.keyboards.buttons["Continue"] // the keyboard introduces itself on a new simulator
     if tip.waitForExistence(timeout: 1) { tip.tap() }
-    field.typeText(text)
+    if slowly { for letter in text { field.typeText(String(letter)) } } else { field.typeText(text) }
     if !secret { XCTAssertEqual(element(id).value as? String, text, "typed into \(id)") }
   }
 

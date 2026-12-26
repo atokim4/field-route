@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
 // Road signs: white on blue, black on yellow. Read outdoors, at arm's length, with gloves on.
@@ -36,6 +36,16 @@ export function Button(p: { title: string; onPress: () => void; id: string; icon
       <Text style={[s.buttonText, { color }]}>{p.title}</Text>
     </Pressable>
   )
+}
+
+/**
+ * A text field that keeps its own text and only reports it. With `value`, React Native writes every letter back into the field,
+ * and on iOS that can move the cursor while somebody types fast: "A.r Custome" (facebook/react-native#44157).
+ * To empty it or to put another text in, give it a new `key`.
+ */
+export function Field({ start = '', ...props }: Omit<TextInputProps, 'value' | 'defaultValue'> & { start?: string }) {
+  const [first] = useState(start) // a changing defaultValue would be written back as well
+  return <TextInput style={s.input} placeholderTextColor={muted} {...props} defaultValue={first} />
 }
 
 /** One part of a stop: what it is on the left, where it stands on the right. */

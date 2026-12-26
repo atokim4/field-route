@@ -15,10 +15,10 @@ final class OfflineRouteTest: XCTestCase {
     phone.tap("stop-1")
     phone.tap("check-0")
     phone.tap("check-1")
-    phone.type("signed-by", "A. Customer")
+    phone.type("signed-by", "A. Customer", slowly: true)
     phone.sign("signature-pad")
     phone.tap("save-signature")
-    phone.type("note", "Key is with the baker")
+    phone.type("note", "Key is with the baker", slowly: true)
     phone.tap("save-note")
     phone.savedWith("save-note")
     phone.tapTwice("finish")
@@ -90,6 +90,30 @@ final class OfflineRouteTest: XCTestCase {
     let stored = try office.stored()
     try assertArrived(["finish"], stored, office)
     XCTAssertEqual(stored.status[office.stop], "done")
+  }
+
+  /// The first run on a Mac failed here twice: "A. Customer" stood in the field as "A.r Custome" and "A. Comerust".
+  /// Read twice: what the field shows, and what the office got.
+  @MainActor
+  func testFastTyping_everyLetterStaysInItsPlace() throws {
+    let (phone, office) = try signedInWithARoute("fastTyping")
+    let notes = ["A. Customer has the key", "Ring twice, then wait", "Back door, code 4471", "Lift is out of order", "Call before ten, please"]
+    phone.tap("stop-1")
+    phone.type("signed-by", "A. Customer")
+    phone.sign("signature-pad")
+    phone.tap("save-signature")
+    for note in notes {
+      phone.type("note", note)
+      phone.tap("save-note")
+      phone.savedWith("save-note")
+    }
+    phone.tap("cannot")
+    phone.type("reason", "Nobody opened, the dog was out")
+    phone.tap("could-not")
+    phone.read("closed-where", "The office has it\\.")
+    let entries = try office.stored().entries
+    XCTAssertEqual(entries.compactMap { $0.payload["signedBy"] ?? $0.payload["text"] ?? $0.payload["reason"] },
+                   ["A. Customer"] + notes + ["Nobody opened, the dog was out"], "typed text at the office")
   }
 
   /// The picture comes from the photo library: a simulator has no camera.

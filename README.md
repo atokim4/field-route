@@ -38,8 +38,10 @@ Google Play services and the check-in on one with them:
 An earlier run on the same phone model, on 24 December, had two failures. Both were faults of the test: it tapped Finish while the button
 was still moving, and it did not answer the "Location Accuracy" window. The app is the same file in both runs.
 
-**That is one phone model and one Android version. On iOS nothing has run yet:** the test for the iOS simulator is written
-([`ios-test`](ios-test)), and the app has not been built with Xcode or started on an iPhone or a simulator.
+**That is one phone model and one Android version. On iOS the main test has not passed yet.** On 27 December the app was built with Xcode 26.4.1
+and ran on a simulator with iOS 26.4.1 ([`ios-test`](ios-test)). Three of four tests passed: location refused, sign-in runs out, and a photo killed
+halfway. The first row of the table failed before anything was sent: the test types quickly, and "A. Customer" stood in the field as "A.r Custome".
+The text fields have been changed since, see [below](#on-an-ios-simulator), and that change has not run on iOS yet. No iPhone was used.
 
 The APK in release v0.1.0 is older than the iOS changes in the app's code. Since those changes the Android app has been type-checked, not
 built or run on a phone again.
@@ -142,7 +144,7 @@ The rules are one short function: [`apps/web/src/server/rules.ts`](apps/web/src/
 ```sh
 npm test                       # 58 tests against a real Postgres (59 once phone-test is built)
 npm run protections            # takes out 43 protections one by one; each time a named test has to fail
-npm run build && npm run screens   # uses both sides in a real Chrome, 16 steps, saves screenshots
+npm run build && npm run screens   # uses both sides in a real Chrome, 17 steps, saves screenshots
 npm run faults                 # 300 seeds for this app and 300 for the simple version, needs the build
 ```
 
@@ -179,14 +181,14 @@ stand-in and to the real server and checks that every answer matches.
 
 ### On an iOS simulator
 
-Not run yet, see [Status](#status). On a Mac with Xcode 26, Node 22.18 or later, CocoaPods and JDK 17, without an Apple account:
+Run once, with one failure, see [Status](#status). On a Mac with Xcode 26, Node 22.18 or later, CocoaPods and JDK 17, without an Apple account:
 
 ```sh
 ios-test/run.sh
 ```
 
-It builds the release app, starts a new simulator and runs four tests: a stop finished offline and killed while sending, a sign-in that runs out,
-location refused, and a photo from the simulator's library killed halfway. The office is the stand-in of `phone-test`, run on the Mac.
+It builds the release app, starts a new simulator and runs five tests: a stop finished offline and killed while sending, a sign-in that runs out,
+location refused, a photo from the simulator's library killed halfway, and fast typing. The office is the stand-in of `phone-test`, run on the Mac.
 Then the first test runs again with an office that takes a repeated record as a new one, and has to fail.
 [`codemagic.yaml`](codemagic.yaml) runs the same script on a rented Mac.
 
@@ -194,6 +196,11 @@ Reading the app's code for iOS led to these changes: SQLite also asks for `fullf
 systems; a sign-in left in the keychain by a deleted app is not used by a new install, and does not travel to another phone in a backup;
 the keyboard no longer covers the fields at the bottom; the page stands still while somebody signs; "Open in maps" opens Apple Maps; and a simulator, which has no camera, takes the picture from the photo library
 and says so in the record.
+
+The first run on a Mac led to one more. The app's text fields got every letter written back by React, and on iOS that can move the cursor while
+somebody types fast ([facebook/react-native#44157](https://github.com/facebook/react-native/issues/44157) describes the same thing, on real phones too).
+The fields now keep their own text and only report it. That this was the cause is likely, not proven: the next run on a Mac decides. The fifth test types seven texts in one burst each and compares them with what the office got;
+the main test types letter by letter, so that it answers its own question even if the fifth fails.
 
 ## What this does not show
 
