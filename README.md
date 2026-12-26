@@ -18,30 +18,30 @@ Everything in it is made up: the company, the people, the addresses.
 
 ![The dispatcher's day: a route per worker, and two stops that need a decision](screenshots/office-day.png)
 
-The phone pictures come from the browser preview of the app, not from a phone.
+The phone pictures above come from the browser preview of the app, not from a phone.
 
 ## Status
 
 Done: the sync engine, the server, the fault runs, the phone screens, the dispatcher's pages, the Android release APK and
 the test APK that drives it ([`phone-test`](phone-test)). The release APK has run on a physical Pixel 8 Pro with Android 15
 (Firebase Test Lab, 25 December 2026) and on two Android 9 emulator images (`x86_64`), the first four tests on one without
-Google Play services and the check-in on one with them:
+Google Play services and the check-in on one with them. On 27 December the release build ran on an iOS simulator ([`ios-test`](ios-test)):
 
-| | Pixel 8 Pro, Android 15 | Emulator, Android 9 |
-|---|---|---|
-| A stop finished offline, app killed, killed again while sending: everything arrives once and in order | passed | passed |
-| Photo upload killed while sending: every photo arrives whole, no part twice | passed, but each photo fitted in one part | passed, goes on where it stopped (picture from a stand-in camera) |
-| Sign-in runs out: work goes on, everything goes out after the next sign-in | passed | passed |
-| Location refused, then a new day's route comes in: yesterday's stop can still be finished | passed | passed |
-| Check-in with a position, after saying yes to Google's "Location Accuracy" window | **skipped**: the phone had no position, the app said why | passed (position set by the emulator) |
+| | Pixel 8 Pro, Android 15 | Emulator, Android 9 | Simulator, iOS 26.4.1 |
+|---|---|---|---|
+| A stop finished offline, app killed, killed again while sending: everything arrives once and in order | passed | passed | passed |
+| Photo upload killed while sending: every photo arrives whole, no part twice | passed, but each photo fitted in one part | passed, goes on where it stopped (picture from a stand-in camera) | passed, goes on where it stopped (2.8 MB from the simulator's photo library, 11 parts) |
+| Sign-in runs out: work goes on, everything goes out after the next sign-in | passed | passed | passed |
+| Location refused, then a new day's route comes in: yesterday's stop can still be finished | passed | passed | passed, but only location refused; the new day's route is not in this test |
+| Check-in with a position, after saying yes to Google's "Location Accuracy" window | **skipped**: the phone had no position, the app said why | passed (position set by the emulator) | not tested |
+| Seven texts typed in one burst each stand in the field and at the office as typed | not tested | not tested | passed |
 
 An earlier run on the same phone model, on 24 December, had two failures. Both were faults of the test: it tapped Finish while the button
 was still moving, and it did not answer the "Location Accuracy" window. The app is the same file in both runs.
 
-**That is one phone model and one Android version. On iOS the main test has not passed yet.** On 27 December the app was built with Xcode 26.4.1
-and ran on a simulator with iOS 26.4.1 ([`ios-test`](ios-test)). Three of four tests passed: location refused, sign-in runs out, and a photo killed
-halfway. The first row of the table failed before anything was sent: the test types quickly, and "A. Customer" stood in the field as "A.r Custome".
-The text fields have been changed since, see [below](#on-an-ios-simulator), and that change has not run on iOS yet. No iPhone was used.
+**That is one phone model, one Android version and one iOS simulator.** No iPhone was used, and the app is not in any store. The iOS column is one run of each
+test, built with Xcode 26.4.1. It was the second run on a Mac: in the first, on the same day, the main test stopped before anything was sent, because
+"A. Customer" stood in the field as "A.r Custome". What was changed is [below](#on-an-ios-simulator).
 
 The APK in release v0.1.0 is older than the iOS changes in the app's code. Since those changes the Android app has been type-checked, not
 built or run on a phone again.
@@ -181,38 +181,43 @@ stand-in and to the real server and checks that every answer matches.
 
 ### On an iOS simulator
 
-Run once, with one failure, see [Status](#status). On a Mac with Xcode 26, Node 22.18 or later, CocoaPods and JDK 17, without an Apple account:
+On a Mac with Xcode 26, Node 22.18 or later, CocoaPods and JDK 17, without an Apple account:
 
 ```sh
 ios-test/run.sh
 ```
 
-It builds the release app, starts a new simulator and runs five tests: a stop finished offline and killed while sending, a sign-in that runs out,
-location refused, a photo from the simulator's library killed halfway, and fast typing. The office is the stand-in of `phone-test`, run on the Mac.
-Then the first test runs again with an office that takes a repeated record as a new one, and has to fail.
+![The app on an iOS simulator: the route, a stop finished offline, five records waiting, and the same stop after the office has it](screenshots/ios-simulator.png)
+
+The pictures were taken by the main test. The script builds the release app, starts a new simulator and runs five tests: a stop finished offline and killed while sending, a sign-in that runs out,
+location refused, a photo from the simulator's library with the app killed after the first of 11 parts, and fast typing. The office is the stand-in of `phone-test`, run on the Mac.
+Then the first test runs again with an office that takes a repeated record as a new one, and has to fail. It did: six records instead of five.
 [`codemagic.yaml`](codemagic.yaml) runs the same script on a rented Mac.
 
-Reading the app's code for iOS led to these changes: SQLite also asks for `fullfsync`, without which a commit can stay in the drive's cache on Apple
+Reading the app's code for iOS led to these changes, of which the drive, backup and map ones are in the code but not tested: SQLite also asks for `fullfsync`, without which a commit can stay in the drive's cache on Apple
 systems; a sign-in left in the keychain by a deleted app is not used by a new install, and does not travel to another phone in a backup;
 the keyboard no longer covers the fields at the bottom; the page stands still while somebody signs; "Open in maps" opens Apple Maps; and a simulator, which has no camera, takes the picture from the photo library
 and says so in the record.
 
 The first run on a Mac led to one more. The app's text fields got every letter written back by React, and on iOS that can move the cursor while
 somebody types fast ([facebook/react-native#44157](https://github.com/facebook/react-native/issues/44157) describes the same thing, on real phones too).
-The fields now keep their own text and only report it. That this was the cause is likely, not proven: the next run on a Mac decides. The fifth test types seven texts in one burst each and compares them with what the office got;
-the main test types letter by letter, so that it answers its own question even if the fifth fails.
+The fields now keep their own text and only report it. The fifth test types seven texts in one burst each and compares them with the field and with what the office got. It passed once with the changed fields.
+It never ran against the old ones, and autocorrect was also switched off for the name, so the cause is likely, not proven.
+After that failure the main test was changed to type letter by letter, so that it answers its own question even if fast typing fails.
 
 ## What this does not show
 
 - The fault runs kill processes, not batteries. SQLite runs with `synchronous = FULL`, which is meant for power loss, but that was not tested.
 - The 300 fault runs execute the app's engine in Node with Node's SQLite and file functions. The Android adapters
   (`expo-sqlite`, `expo-file-system`, `expo-secure-store` and `expo/fetch`) are exercised only by `phone-test`: five tests, on one
-  Pixel 8 Pro and on Android 9 `x86_64` emulators.
+  Pixel 8 Pro and on Android 9 `x86_64` emulators. The iOS ones are exercised only by `ios-test`: five tests, once each in their current form, on a simulator.
+  One moment of being killed while sending records was tried there: the second record stored, its answer lost.
+- An iOS simulator runs on the Mac's own processor and disk. It says nothing about an iPhone's camera, GPS, memory limits or power loss.
 - On the Pixel both photos (100,037 and 199,319 bytes) were smaller than one 256 KB part. Going on between two parts of a photo
-  was only seen on the emulator.
+  was only seen on the Android emulator and the iOS simulator.
 - Check-in has not recorded a position on a physical phone. The only position came from the emulator, not from a satellite.
-- "Offline" in `phone-test` means that the office can't be reached; the phone's own radios stay on. The office there is the
-  stand-in on the phone itself, not the real server over a mobile network.
+- "Offline" in `phone-test` and `ios-test` means that the office can't be reached; the phone's own radios stay on. The office there is the
+  stand-in on the phone itself or on the Mac, not the real server over a mobile network.
 - A seed fixes the plan of a run: what is tapped and what goes wrong. The exact moment a process dies also depends on the machine.
 - Sending needs the app to be open. There is no background task yet; what waits goes out the next time the app is opened.
 - If a phone is lost or wiped before it had a network again, its unsent records are gone.
