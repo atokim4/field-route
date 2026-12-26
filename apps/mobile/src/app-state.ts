@@ -9,7 +9,7 @@ import { openDb, openFiles } from './ports'
 import { leftOver } from './standing'
 import { loadAccount, saveAccount } from './vault'
 
-type Account = { server: string; workerId: string; workerName: string; code: string; token: string | null }
+type Account = { server: string; workerId: string; workerName: string; code: string; token: string | null; deviceId?: string }
 
 let account: Account | null = null
 let version = 0
@@ -67,7 +67,11 @@ export async function start(): Promise<void> {
     listeners.forEach((l) => l())
   })
   const saved = loadAccount()
-  if (saved) setAccount(JSON.parse(saved))
+  if (saved) {
+    const found = JSON.parse(saved) as Account
+    // iOS keeps the keychain when the app is deleted. After a new install that sign-in belongs to records that are gone.
+    if (!found.deviceId || found.deviceId === engine.deviceId) setAccount(found)
+  }
   await engine.removeOrphans()
   await savePendingPhoto()
   Network.addNetworkStateListener((s) => { if (s.isConnected) void sync(true) })
@@ -87,7 +91,7 @@ export async function signIn(server: string, code: string, pin: string): Promise
     if (body.role !== 'worker') {
       return "This code is for the office's web page, not for the phone"
     }
-    setAccount({ server: base, code, workerId: body.worker.id, workerName: body.worker.name, token: body.token })
+    setAccount({ server: base, code, workerId: body.worker.id, workerName: body.worker.name, token: body.token, deviceId: engine.deviceId })
     void sync(true)
     return null
   } catch {

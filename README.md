@@ -38,7 +38,11 @@ Google Play services and the check-in on one with them:
 An earlier run on the same phone model, on 24 December, had two failures. Both were faults of the test: it tapped Finish while the button
 was still moving, and it did not answer the "Location Accuracy" window. The app is the same file in both runs.
 
-**That is one phone model and one Android version. iOS is neither built nor tested.**
+**That is one phone model and one Android version. On iOS nothing has run yet:** the test for the iOS simulator is written
+([`ios-test`](ios-test)), and the app has not been built with Xcode or started on an iPhone or a simulator.
+
+The APK in release v0.1.0 is older than the iOS changes in the app's code. Since those changes the Android app has been type-checked, not
+built or run on a phone again.
 
 ## Look at it
 
@@ -172,6 +176,24 @@ The test APK (`dev.fieldroute.phonetest`) instruments itself rather than the app
 ([`apps/mobile/plugins/with-local-http.cjs`](apps/mobile/plugins/with-local-http.cjs)). After `phone-test/build.sh`,
 `npm test` also runs [`sim/test/stand-in.test.ts`](sim/test/stand-in.test.ts), which sends the same 27 requests to the
 stand-in and to the real server and checks that every answer matches.
+
+### On an iOS simulator
+
+Not run yet, see [Status](#status). On a Mac with Xcode 26, Node 22.18 or later, CocoaPods and JDK 17, without an Apple account:
+
+```sh
+ios-test/run.sh
+```
+
+It builds the release app, starts a new simulator and runs four tests: a stop finished offline and killed while sending, a sign-in that runs out,
+location refused, and a photo from the simulator's library killed halfway. The office is the stand-in of `phone-test`, run on the Mac.
+Then the first test runs again with an office that takes a repeated record as a new one, and has to fail.
+[`codemagic.yaml`](codemagic.yaml) runs the same script on a rented Mac.
+
+Reading the app's code for iOS led to these changes: SQLite also asks for `fullfsync`, without which a commit can stay in the drive's cache on Apple
+systems; a sign-in left in the keychain by a deleted app is not used by a new install, and does not travel to another phone in a backup;
+the keyboard no longer covers the fields at the bottom; the page stands still while somebody signs; "Open in maps" opens Apple Maps; and a simulator, which has no camera, takes the picture from the photo library
+and says so in the record.
 
 ## What this does not show
 

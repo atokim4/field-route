@@ -21,7 +21,7 @@ export default function SignIn() {
   }
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.screen} contentContainerStyle={s.form} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={s.strong}>Worker code</Text>
       <TextInput testID="code" accessibilityLabel="Worker code" style={s.input} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
       <Text style={[s.strong, { marginTop: 8 }]}>PIN</Text>

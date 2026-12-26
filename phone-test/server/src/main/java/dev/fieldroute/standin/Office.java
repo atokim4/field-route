@@ -60,6 +60,8 @@ public final class Office {
   private final Set<String> yesterdays = new HashSet<>();
   private String today; // known once a night has passed
   private boolean nightPassed;
+  /** Worse than the real server on purpose: a repeated record counts as a new one. A test that still passes then proves nothing. */
+  public boolean forgets;
 
   /** The phone asks by its own date, so a stop is on the route of whichever day is asked for. */
   public synchronized String addStop(String customer, String... checklist) throws JSONException {
@@ -128,14 +130,14 @@ public final class Office {
     if (stop == null) return refuse(403, "not_your_stop", "This stop was never on your route");
     String print = print(a);
     Entry earlier = entries.get(id);
-    if (earlier != null) {
+    if (earlier != null && !forgets) {
       if (!earlier.print.equals(print)) return refuse(422, "key_reused", "This id was already used for a different record");
       return ok(earlier.receipt);
     }
     int expected = 1;
     boolean closed = !stop.getString("status").equals("planned") && !stop.getString("status").equals("in_progress");
     for (Entry e : entries.values()) if (e.stopId.equals(stopId)) expected += 1;
-    if (a.getInt("seq") != expected) {
+    if (a.getInt("seq") != expected && !forgets) {
       Reply no = refuse(409, "out_of_order", "Record " + expected + " of this stop has to come first");
       no.body.put("expectedSeq", expected);
       return no;
@@ -152,7 +154,7 @@ public final class Office {
       JSONObject p = a.getJSONObject("payload");
       photos.put(p.getString("photoId"), new Photo(p.getInt("size"), p.getString("sha256")));
     }
-    entries.put(id, new Entry(a, print, receipt));
+    entries.put(earlier == null ? id : UUID.randomUUID().toString(), new Entry(a, print, receipt));
     return ok(receipt);
   }
 

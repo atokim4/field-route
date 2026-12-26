@@ -51,12 +51,16 @@
       [
         "expo-location",
         {
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
           "locationWhenInUsePermission": "Used to check that you are at the stop when you check in."
         }
       ],
       [
         "expo-image-picker",
         {
+          "photosPermission": "Used to pick a proof photo on a simulator, which has no camera.",
           "cameraPermission": "Used to take proof photos at a stop.",
           "microphonePermission": false
         }

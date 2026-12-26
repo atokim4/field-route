@@ -1,0 +1,31 @@
+# Runs ios-test/run.sh on a rented Mac. Any Mac with Xcode 26 does the same without this file.
+# Started by hand only: there is no trigger, so a push costs no minutes.
+workflows:
+  ios-simulator:
+    name: iOS simulator tests
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 26.4
+      node: 24.15.0
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.npm
+        - ~/Library/Caches/CocoaPods
+    scripts:
+      - name: Build and test
+        # The results matter most when a test failed, so the build goes on to collect them.
+        # Whether the tests passed is in SUMMARY.txt and in the last step, not in the colour of this one.
+        script: ios-test/run.sh
+        ignore_failure: true
+      - name: Pack the results
+        script: |
+          cd ios-test/out
+          cat SUMMARY.txt || echo "the tests were never reached, see run.log"
+          zip -qr results.zip run.log SUMMARY.txt results || true
+          app=app-build/Build/Products/Release-iphonesimulator
+          if [ -d "$app/FieldRoute.app" ]; then (cd "$app" && zip -qry "$OLDPWD/FieldRoute-simulator.zip" FieldRoute.app); fi
+    artifacts:
+      - ios-test/out/results.zip
+      - ios-test/out/FieldRoute-simulator.zip

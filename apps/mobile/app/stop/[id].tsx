@@ -1,5 +1,6 @@
 import { distanceM, LIMITS, type ActionKind, type Payloads } from '@field/sync'
 import * as Crypto from 'expo-crypto'
+import * as Device from 'expo-device'
 import * as ImagePicker from 'expo-image-picker'
 import * as Location from 'expo-location'
 import { useLocalSearchParams } from 'expo-router'
@@ -40,6 +41,7 @@ export default function StopScreen() {
   const [signedBy, setSignedBy] = useState('')
   const [signature, setSignature] = useState('')
   const [padNo, setPadNo] = useState(0)
+  const [signing, setSigning] = useState(false) // a finger is on the pad
   const [reason, setReason] = useState<string | null>(null) // null = the form for it is closed
   // One id per thing being written. Pressing the button twice reuses it.
   const lastTick = useRef({ item: '', at: 0 })
@@ -82,6 +84,13 @@ export default function StopScreen() {
   const record = <K extends Exclude<ActionKind, 'photo'>>(kind: K, payload: Payloads[K], intent: string) => engine.record(id, kind, payload, intent, version)
 
   const takePhoto = () => save('photo', async () => {
+    // An iOS simulator has no camera, and asking for it there closes the app. The record says where the picture came from.
+    if (Platform.OS === 'ios' && !Device.isDevice) {
+      engine.openingCamera(id, version)
+      const picked = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 })
+      for (const asset of picked.assets ?? []) await engine.recordCameraPhoto(asset.uri, 'From the photo library of a simulator')
+      return
+    }
     const permission = await ImagePicker.requestCameraPermissionsAsync()
     if (!permission.granted) throw new Error('Allow the camera in the phone settings to take proof photos')
     engine.openingCamera(id, version)
@@ -103,12 +112,13 @@ export default function StopScreen() {
 
   const openMap = () => {
     const at = `${stop.lat},${stop.lng}`
-    Linking.openURL(Platform.OS === 'android' ? `geo:${at}?q=${at}` : `https://www.openstreetmap.org/?mlat=${stop.lat}&mlon=${stop.lng}#map=17/${stop.lat}/${stop.lng}`)
+    const map = Platform.select({ android: `geo:${at}?q=${at}`, ios: `https://maps.apple.com/?q=${at}` })
+    Linking.openURL(map ?? `https://www.openstreetmap.org/?mlat=${stop.lat}&mlon=${stop.lng}#map=17/${stop.lat}/${stop.lng}`)
       .catch(() => setProblem('There is no map app on this phone'))
   }
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.screen} contentContainerStyle={s.body} scrollEnabled={!signing} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={{ backgroundColor: blue, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 20, gap: 4 }}>
         <Text style={[s.partTitle, { color: '#fff', fontSize: 27, lineHeight: 34 }]}>{stop.customer}</Text>
         <Text style={[s.text, { color: '#fff' }]}>{stop.address}</Text>
@@ -169,7 +179,7 @@ export default function StopScreen() {
         {signed ? null : (
           <>
             <TextInput testID="signed-by" accessibilityLabel="Name of the person signing" style={s.input} placeholder="Name of the person signing" placeholderTextColor="#50606e" maxLength={LIMITS.signedBy} value={signedBy} onChangeText={setSignedBy} />
-            <SignaturePad key={padNo} onChange={setSignature} />
+            <SignaturePad key={padNo} onChange={setSignature} onActive={setSigning} />
             <View style={s.row}>
               <View style={{ flex: 1 }}><Button id="clear-signature" quiet title="Clear" disabled={!signature} onPress={() => { setSignature(''); setPadNo(padNo + 1) }} /></View>
               <View style={{ flex: 2 }}><Button id="save-signature" title="Save signature" disabled={!signature.includes('L') || !signedBy.trim()}

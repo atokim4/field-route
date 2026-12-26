@@ -5,7 +5,8 @@ import { openDatabaseSync } from 'expo-sqlite'
 export async function openDb(): Promise<Db> {
   const db = openDatabaseSync('field-route.db')
   // FULL: a commit is on the disk before we say so, also when the battery dies right after.
-  db.execSync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;')
+  // On an iPhone that takes fullfsync too, or the commit may still sit in the drive's own cache. Android ignores it.
+  db.execSync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA fullfsync = ON; PRAGMA foreign_keys = ON;')
   return {
     exec: (sql) => db.execSync(sql),
     run: (sql, params: SqlValue[] = []) => { db.runSync(sql, params) },
